@@ -44,3 +44,8 @@ temp/
 Thumbs.db
 
 
+# Pipeline run artefacts
+results.json
+results.db
+.pytest_cache/
+.ipynb_checkpoints/
