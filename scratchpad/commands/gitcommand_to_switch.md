@@ -1,6 +1,6 @@
 # Get the course code
 ```git clone https://github.com/IsinghGitHub/RAGProject.git```
-cd RAGProject
+```cd RAGProject```
 
 # Tell git who you are (once per machine)
 ```git config --global user.name "Your Name"```
