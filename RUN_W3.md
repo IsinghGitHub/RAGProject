@@ -1,4 +1,4 @@
-# W3 — How to run and verify on Vocareum
+# W3 — How to run and verify on the lab VM
 
 This package is a fully laid-out W3 capstone repo at the end of Lab Step 4
 (ADR done; tests passing; service runnable). All files are byte-identical to
@@ -44,7 +44,7 @@ W3_package/
 
 Every `.py` file is md5-identical to `/mnt/user-data/outputs/AI-RAG_W{2,3}_*.py`.
 
-## How to run on Vocareum
+## How to run on the lab VM
 
 ```bash
 unzip AI-RAG_W3_Package.zip

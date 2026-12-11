@@ -51,7 +51,7 @@ app = FastAPI(
     description="Wraps the W2 async pipeline. Contract locked in ADR 0002 (W3); internals upgraded W4+.test",
     version="1.0.0",
     # The built-in docs pages hardcode an absolute "/openapi.json", which 404s
-    # behind a path-prefix proxy such as Vocareum's /proxy/8000/. The routes
+    # behind a path-prefix proxy such as the lab VM's /proxy/8000/. The routes
     # below replace them with a relative URL that resolves correctly both
     # locally and behind the proxy.
     docs_url=None,
