@@ -111,15 +111,17 @@ Notebook §3, then §4. Two things to land:
 
 ## 12:15 · Lab Step 1
 
-Tool-calling `ask_llm` with a richer `Answer`, same contract. Seven beats:
+A new tool-calling `ask_llm` in `api/main.py` and a richer `Answer`, same contract.
+Week 3 called the pipeline's `ask_llm` straight from the handler — today that call
+moves behind a local function. Seven beats:
 
 | | |
 |---|---|
-| 1a | Read your Week 3 `ask_llm` and `Answer` |
+| 1a | Find your place in `api/main.py`, add the `json` and `Field` imports |
 | 1b | Define the `answer_question` tool schema |
-| 1c | Add `confidence`, `sources`, `schema_version` to `Answer` |
-| 1d | Pass `tools=[...]` to the create call |
-| 1e | Parse the tool call into `Answer` |
+| 1c | Add `confidence`, `sources`, `schema_version` to the **API's** `Answer` |
+| 1d | Write the new `ask_llm`, passing `tools=[...]` to the create call |
+| 1e | Parse the tool call into `Answer`, repoint the handler |
 | 1f | Smoke test — `curl /ask_batched` |
 | 1g | Check `/docs` shows the new shape |
 
