@@ -54,6 +54,37 @@ git checkout -b week-04
 source .venv/bin/activate
 ```
 
+### First commit of the week fails? Set your git identity
+
+A fresh lab VM has no git identity, so your first `git commit` stops with:
+
+```
+*** Please tell me who you are.
+fatal: unable to auto-detect email address (got 'labsuser@vscode.(none)')
+```
+
+Nothing is lost — the commit simply did not happen, and everything you staged is still
+staged. Set the identity once, scoped to this repo:
+
+```bash
+git config user.name  "Your Name"
+git config user.email "you@example.com"
+```
+
+Leave `--global` off. On a shared VM the global config belongs to whoever logs in next;
+repo-scoped keeps your name on your own commits. Confirm it took, then re-run the commit
+that failed — nothing needs re-staging:
+
+```bash
+git config --get user.name
+git config --get user.email
+git commit -m "feat(w4): tool-calling ask_llm with confidence and sources"
+```
+
+Use the same email as your GitHub account, or your commits will not link to your profile
+when you open Friday's pull request. If the VM is rebuilt, set it again — it does not
+survive a fresh machine.
+
 ---
 
 ## Day 1 · in class — Lab Step 1, beats 1a–1e
@@ -86,6 +117,25 @@ or you will get a `NameError` in the middle of 1c:
  from fastapi.responses import StreamingResponse
 -from pydantic import BaseModel
 +from pydantic import BaseModel, Field
+```
+
+> **Reading the diff blocks in this guide.** A leading `+` means add the line, `-` means
+> remove it, and a leading space means the line is only there to show you where you are.
+> **Those first characters are markers, not code** — paste them and Python will fail with
+> an `IndentationError` or `SyntaxError`. Every diff below is followed by a copy-pastable
+> version with the markers stripped.
+
+**Copy-pastable — your import block should end up exactly like this:**
+
+```python
+import asyncio
+import json
+import logging
+
+from fastapi import FastAPI
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 ```
 
 ### 1b — declare the tool schema
@@ -127,6 +177,19 @@ This is the `Answer` in **`api/main.py`** (around line 42), the one whose first 
 +    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
 +    sources: list[str] = []
 +    schema_version: str = "v1"
+```
+
+**Copy-pastable — replace your whole `Answer` class with this:**
+
+```python
+class Answer(BaseModel):
+    """Public response shape — locked in ADR 0002."""
+    content: str
+    cost_usd: float
+    retries: int
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    sources: list[str] = []
+    schema_version: str = "v1"
 ```
 
 Every new field has a default. That is what makes the change additive: a caller who knows
@@ -191,6 +254,14 @@ Then point the handler at your new function:
 +    return await ask_llm(q.question)
 ```
 
+**Copy-pastable — the whole handler, replacing the six lines above:**
+
+```python
+@app.post("/ask_batched", response_model=Answer)
+async def ask_batched(q: Question) -> Answer:
+    return await ask_llm(q.question)
+```
+
 **Done when:** the file imports without error and `pytest` still collects.
 
 ```bash
@@ -209,6 +280,20 @@ git commit -m "feat(w4): tool-calling ask_llm with confidence and sources"
 uvicorn api.main:app --reload --port 8000
 ```
 
+**`ERROR: [Errno 98] Address already in use`?** A uvicorn from an earlier session is still
+holding port 8000 — often a `--reload` child whose parent is gone, so it keeps the port
+bound while serving nothing. Find it and stop it:
+
+```bash
+ss -ltnp | grep ':8000' || lsof -i :8000     # what is holding the port
+pkill -f 'uvicorn api.main:app'              # stop it
+ss -ltnp | grep ':8000' || echo "port 8000 is free"
+```
+
+Then start uvicorn again. In a hurry, use `--port 8001` instead and change the port in
+every `curl` below to match. Either way, do not move on until the server prints
+`Application startup complete.`
+
 In a second terminal:
 
 ```bash
@@ -216,6 +301,20 @@ curl -s -X POST http://localhost:8000/ask_batched \
      -H 'Content-Type: application/json' \
      -d '{"question":"What is RAG?"}' | python -m json.tool
 ```
+
+**`Expecting value: line 1 column 1 (char 0)`** is not a JSON bug. It means `curl` printed
+nothing at all, so there was nothing for `json.tool` to parse — almost always because the
+server never came up. `-s` hides curl's own error and the pipe turns that silence into a
+misleading message. Check the server first, then drop the pipe to see the truth:
+
+```bash
+curl -s http://localhost:8000/health          # expect {"status":"ok"}
+curl -i -X POST http://localhost:8000/ask_batched \
+     -H 'Content-Type: application/json' \
+     -d '{"question":"What is RAG?"}'
+```
+
+`Connection refused` means nothing is listening — go back and start uvicorn.
 
 What you should see — six fields, with the three Week 3 ones still present:
 
@@ -297,13 +396,23 @@ def cost_from_usage(model: str, usage) -> float:
 Import it at the top of `api/main.py` and use it in `ask_llm` instead of the hard-coded
 `0.0`:
 
-```diff
-+from src.pipeline.cost import cost_from_usage
+```python
+from src.pipeline.cost import cost_from_usage
 ```
 
-```diff
--    cost_usd       = 0.0,
-+    cost_usd       = cost_from_usage(MODEL, resp.usage),
+Then swap the hard-coded cost for the real one. **Mind the indentation** — this line lives
+inside `return Answer(` inside the `try`, so it sits at 16 spaces, not the 4 a diff makes it
+look like. Here is the whole `return` as it should end up:
+
+```python
+            return Answer(
+                content        = args["content"],
+                confidence     = args["confidence"],
+                sources        = args["sources"],
+                cost_usd       = cost_from_usage(MODEL, resp.usage),
+                retries        = attempt,
+                schema_version = "v1",
+            )
 ```
 
 **Storage — edit `src/pipeline/store.py`.** Widen the `answers` table with `cost_usd`,
@@ -435,6 +544,9 @@ quality. The gap is the lesson; so is how small the gap is on easy questions.
 | `AttributeError: 'NoneType' object has no attribute 'content'` | a metadata-only chunk | guard with `if chunk.choices and chunk.choices[0].delta.content:` |
 | Old tests fail after the change | something was removed, not added | compare field names with Week 3 — the change must be additive |
 | `/docs` shows the old shape | the server did not reload | restart `uvicorn`, hard-refresh the page |
+| `*** Please tell me who you are.` on `git commit` | fresh lab VM, no git identity set | `git config user.name "..."` and `git config user.email "..."`, then re-run the commit |
+| `[Errno 98] Address already in use` | a uvicorn from an earlier session still holds port 8000 | `pkill -f 'uvicorn api.main:app'`, or start on `--port 8001` |
+| `Expecting value: line 1 column 1 (char 0)` from `json.tool` | `curl` returned nothing — the server is not up | check `curl -s localhost:8000/health`; drop `-s` and the pipe to see curl's real error |
 
 Ask in the cohort channel with three lines: the command you ran, the full error, and what
 you expected. That gets an answer in minutes.
