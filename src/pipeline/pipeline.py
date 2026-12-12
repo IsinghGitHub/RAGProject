@@ -48,7 +48,7 @@ else:
     _client = AsyncOpenAI(
         api_key=os.getenv("OPENAI_API_KEY"),
         base_url=os.getenv("OPENAI_BASE_URL"),
-        http_client=httpx.AsyncClient(verify=False),  # Vocareum uses self-signed cert
+        http_client=httpx.AsyncClient(verify=False),  # lab VM uses self-signed cert
     )
 
     class Question(BaseModel):

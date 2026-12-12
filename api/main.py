@@ -16,6 +16,7 @@ import asyncio
 import logging
 
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -49,7 +50,28 @@ app = FastAPI(
     title="Capstone API",
     description="Wraps the W2 async pipeline. Contract locked in ADR 0002 (W3); internals upgraded W4+.test",
     version="1.0.0",
+    # The built-in docs pages hardcode an absolute "/openapi.json", which 404s
+    # behind a path-prefix proxy such as the lab VM's /proxy/8000/. The routes
+    # below replace them with a relative URL that resolves correctly both
+    # locally and behind the proxy.
+    docs_url=None,
+    redoc_url=None,
 )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Docs pages — relative openapi URL so they survive a path-prefix proxy
+#   page /docs                 -> openapi.json  ->  /openapi.json
+#   page /proxy/8000/docs      -> openapi.json  ->  /proxy/8000/openapi.json
+# ─────────────────────────────────────────────────────────────────────────────
+@app.get("/docs", include_in_schema=False)
+async def swagger_ui_html():
+    return get_swagger_ui_html(openapi_url="openapi.json", title="Capstone API — Swagger UI")
+
+
+@app.get("/redoc", include_in_schema=False)
+async def redoc_html():
+    return get_redoc_html(openapi_url="openapi.json", title="Capstone API — ReDoc")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

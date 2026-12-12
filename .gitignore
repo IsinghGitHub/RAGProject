@@ -49,3 +49,7 @@ results.json
 results.db
 .pytest_cache/
 .ipynb_checkpoints/
+
+# Documents — never committed unless explicitly intended (git add -f to override)
+*.pdf
+*.PDF

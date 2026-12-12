@@ -13,7 +13,7 @@ scripts/        stress_test.py — concurrent load against /ask
 data/           questions.csv
 reference/      instructor reference copies (not imported by the app)
 notebooks/      course notebooks
-RUN_W3.sh       24-step Vocareum verification script
+RUN_W3.sh       24-step lab verification script
 ```
 
 ## Setup (once)

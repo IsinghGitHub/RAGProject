@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# RUN_W3.sh — Verifies W3 reference code on Vocareum (v2: no Streamlit).
+# RUN_W3.sh — Verifies W3 reference code on the lab VM (v2: no Streamlit).
 #
 # What this script does:
 #   1. Confirms Python + OPENAI_API_KEY.
