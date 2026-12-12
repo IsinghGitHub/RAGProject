@@ -3,10 +3,47 @@
 Everything you do this week, in order, with the commands. By Friday your answer has a
 shape, a real price and a versioning rule — and your Week 3 `curl` still works.
 
-> **Paths.** This guide writes `api/main.py` and `uvicorn api.main:app`, matching the lab
-> commands. If your repo has the app at `src/api/main.py`, substitute
-> `uvicorn src.api.main:app` throughout. Keep whichever you already have — moving it is not
-> this week's work.
+---
+
+## Before you start · the files you touch this week
+
+Four files. Three you edit, one you must leave alone.
+
+| File | What it is | This week |
+|---|---|---|
+| `api/main.py` | your public API — the contract locked in ADR 0002 | **edit** — all of Day 1 lands here |
+| `src/pipeline/cost.py` | — | **create** on Day 2 |
+| `src/pipeline/store.py` | the SQLite writer | **edit** on Day 2 — three new columns |
+| `src/pipeline/pipeline.py` | the Week 2 engine | **leave alone** — see the warning below |
+
+Where they sit:
+
+```
+your-capstone/
+├── api/
+│   └── main.py          ← beats 1a–1e all land in this one file
+├── src/
+│   └── pipeline/
+│       ├── __init__.py  ← already exists, so cost.py needs no setup
+│       ├── pipeline.py   ← do NOT edit this week
+│       ├── store.py      ← Day 2, three new columns
+│       └── cost.py       ← Day 2 creates this
+├── docs/
+│   └── adr/
+│       └── 0002-api-contract.md   ← Day 4 appends one section
+└── tests/                ← untouched; they must still pass
+```
+
+> **There are two `Answer` classes in your repo, and they are not the same.**
+> The one you widen is in `api/main.py` — the public shape, with `content`.
+> There is another in `src/pipeline/pipeline.py` with `question` and `text`. That one is
+> internal, and ADR 0002 says the two stay separate. **If you edit the pipeline's `Answer`
+> you have broken the contract**, and the Week 3 tests will tell you so.
+
+> **If your app lives somewhere else.** This guide writes `api/main.py` and runs
+> `uvicorn api.main:app`, matching the lab commands. If your repo has the app at
+> `src/api/main.py`, substitute `uvicorn src.api.main:app` throughout. Keep whichever you
+> already have — moving it is not this week's work.
 
 Start the week on a branch:
 
@@ -21,12 +58,40 @@ source .venv/bin/activate
 
 ## Day 1 · in class — Lab Step 1, beats 1a–1e
 
-Tool calling replaces hope-it-is-JSON.
+Tool calling replaces hope-it-is-JSON. Every beat below edits `api/main.py`.
 
-**1a — read what you already have.** Open `api/main.py`. Find `ask_llm` and the `Answer`
-model. You are about to change both, additively.
+### 1a — find your place, and add two imports
 
-**1b — declare the tool schema.** Near the top of the file:
+Open `api/main.py`. **You will not find a function called `ask_llm` in it** — that is
+expected. Week 3 imports the pipeline's one and calls it straight from the handler. Find
+this line near the top (**around line 24**):
+
+```python
+from src.pipeline.pipeline import ask_llm as _pipeline_ask_llm
+```
+
+That import stays. What you are about to write is a **new** `ask_llm`, local to
+`api/main.py`, which the handler will call instead.
+
+Two beats from now you need `Field` and `json`, and Week 3 imports neither. Add them now,
+or you will get a `NameError` in the middle of 1c:
+
+```diff
+ import asyncio
++import json
+ import logging
+
+ from fastapi import FastAPI
+ from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+ from fastapi.responses import StreamingResponse
+-from pydantic import BaseModel
++from pydantic import BaseModel, Field
+```
+
+### 1b — declare the tool schema
+
+Find the end of the `Answer` class (**around line 46**) and add the `TOOLS` block directly
+below it:
 
 ```python
 TOOLS = [{
@@ -48,42 +113,82 @@ TOOLS = [{
 }]
 ```
 
-**1c — widen `Answer`. Add only; remove nothing.**
+### 1c — widen `Answer`. Add only; remove nothing
 
-```python
-class Answer(BaseModel):
-    content: str
-    cost_usd: float = 0.0
-    retries: int = 0
-    confidence: float = Field(default=0.5, ge=0.0, le=1.0)   # new
-    sources: list[str] = []                                   # new
-    schema_version: str = "v1"                                # new
+This is the `Answer` in **`api/main.py`** (around line 42), the one whose first field is
+`content`. Not the pipeline's.
+
+```diff
+ class Answer(BaseModel):
+     """Public response shape — locked in ADR 0002."""
+     content: str
+     cost_usd: float
+     retries: int
++    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
++    sources: list[str] = []
++    schema_version: str = "v1"
 ```
 
-**1d — pass the tools.**
+Every new field has a default. That is what makes the change additive: a caller who knows
+nothing about Week 4 still gets a valid `Answer`.
+
+### 1d — write the new `ask_llm`
+
+This is a **new function** in `api/main.py`. Put it below `TOOLS`, above the route
+handlers. The retry loop is what makes `attempt` available to the next beat:
 
 ```python
-resp = await client.chat.completions.create(
-    model=MODEL,
-    messages=messages,
-    tools=TOOLS,
-    tool_choice={"type": "function", "function": {"name": "answer_question"}},
-)
+async def ask_llm(question: str, *, tries: int = 3) -> Answer:
+    for attempt in range(tries):
+        try:
+            resp = await client.chat.completions.create(
+                model=MODEL,
+                messages=[{"role": "user", "content": question}],
+                tools=TOOLS,
+                tool_choice={"type": "function",
+                             "function": {"name": "answer_question"}},
+            )
+            ...                                  # 1e fills this in
+        except Exception:
+            if attempt == tries - 1:
+                raise
+            await asyncio.sleep(2 ** attempt)    # 1 s, 2 s, 4 s
+    raise RuntimeError("unreachable")
 ```
 
-**1e — read the tool call into `Answer`.**
+`tool_choice` is not optional in practice. Without it the model is free to answer in prose,
+and `resp.choices[0].message.tool_calls` comes back `None`.
+
+### 1e — read the tool call into `Answer`
+
+Replace the `...` from 1d, still inside the `try`, so `attempt` is in scope:
 
 ```python
-call = resp.choices[0].message.tool_calls[0]
-args = json.loads(call.function.arguments)      # arguments is a JSON *string*
-return Answer(
-    content        = args["content"],
-    confidence     = args["confidence"],
-    sources        = args["sources"],
-    cost_usd       = 0.0,            # tomorrow this becomes real
-    retries        = attempt,
-    schema_version = "v1",
-)
+            call = resp.choices[0].message.tool_calls[0]
+            args = json.loads(call.function.arguments)   # arguments is a JSON *string*
+            return Answer(
+                content        = args["content"],
+                confidence     = args["confidence"],
+                sources        = args["sources"],
+                cost_usd       = 0.0,          # tomorrow this becomes real
+                retries        = attempt,
+                schema_version = "v1",
+            )
+```
+
+Then point the handler at your new function:
+
+```diff
+ @app.post("/ask_batched", response_model=Answer)
+ async def ask_batched(q: Question) -> Answer:
+-    pipeline_q = _PipelineQuestion(text=q.question)
+-    pipeline_ans = await _pipeline_ask_llm(pipeline_q)
+-    return Answer(
+-        content=pipeline_ans.text,
+-        cost_usd=pipeline_ans.cost_usd,
+-        retries=pipeline_ans.retries,
+-    )
++    return await ask_llm(q.question)
 ```
 
 **Done when:** the file imports without error and `pytest` still collects.
@@ -98,6 +203,8 @@ git commit -m "feat(w4): tool-calling ask_llm with confidence and sources"
 
 ## Day 1 · evening — beats 1f and 1g
 
+**1f — smoke test.**
+
 ```bash
 uvicorn api.main:app --reload --port 8000
 ```
@@ -110,8 +217,40 @@ curl -s -X POST http://localhost:8000/ask_batched \
      -d '{"question":"What is RAG?"}' | python -m json.tool
 ```
 
-**Done when** the response has all six fields and `schema_version` is `"v1"`, and
-`http://localhost:8000/docs` shows the new shape under `POST /ask_batched`.
+What you should see — six fields, with the three Week 3 ones still present:
+
+```json
+{
+    "content": "RAG combines retrieval over a document corpus with an LLM, so answers are grounded in real sources rather than the model's training data alone.",
+    "cost_usd": 0.0001,
+    "retries": 0,
+    "confidence": 0.5,
+    "sources": [],
+    "schema_version": "v1"
+}
+```
+
+> Running without an API key? Then you are on the stand-in model, and `confidence` will be
+> `0.5`, `sources` empty and `cost_usd` exactly `0.0001` — the fallback values, not the
+> model's. That is a correct result for beat 1f. Real values arrive when you set a key.
+
+**1g — check `/docs`.** Open `http://localhost:8000/docs`. You should land on three
+endpoints:
+
+![The three endpoints on the Swagger page](images/docs-endpoints.png)
+
+Open **Schemas → Answer** at the bottom of the page and expand it. All six fields, with
+`confidence` carrying its `[0, 1]` bound:
+
+![The Answer schema expanded, showing six fields](images/docs-answer-schema.png)
+
+Now expand `POST /ask_batched`, click **Try it out**, put your question in the body and
+press **Execute**. The response body is the proof:
+
+![The Try it out response body, showing schema_version v1](images/docs-try-it-out.png)
+
+**Done when** the response has all six fields and `schema_version` is `"v1"`, and `/docs`
+shows the new shape under `POST /ask_batched`.
 
 ```bash
 pytest
@@ -123,7 +262,8 @@ git commit -m "feat(w4): Lab Step 1 green — richer Answer, same contract"
 
 ## Day 2 · in class — Lab Step 2, real streaming and real cost
 
-**Streaming.** Replace the simulated generator. The shape stays; the source changes:
+**Streaming — edit `api/main.py`.** Replace the simulated generator. The shape stays; the
+source changes:
 
 ```python
 async def stream_answer(question: str):
@@ -136,7 +276,12 @@ async def stream_answer(question: str):
             yield chunk.choices[0].delta.content
 ```
 
-**Cost.** Create `src/pipeline/cost.py`:
+**Cost — create a new file, `src/pipeline/cost.py`.** It does not exist yet.
+`src/pipeline/__init__.py` is already there, so there is no package wiring to do:
+
+```bash
+touch src/pipeline/cost.py
+```
 
 ```python
 RATES = {                                  # USD per 1,000,000 tokens — confirm current rates
@@ -149,9 +294,20 @@ def cost_from_usage(model: str, usage) -> float:
     return round((usage.prompt_tokens * r["in"] + usage.completion_tokens * r["out"]) / 1_000_000, 8)
 ```
 
-Use it in `ask_llm` instead of the hard-coded `0.0001`.
+Import it at the top of `api/main.py` and use it in `ask_llm` instead of the hard-coded
+`0.0`:
 
-**Storage.** Widen the `answers` table with `cost_usd`, `model` and `schema_version`.
+```diff
++from src.pipeline.cost import cost_from_usage
+```
+
+```diff
+-    cost_usd       = 0.0,
++    cost_usd       = cost_from_usage(MODEL, resp.usage),
+```
+
+**Storage — edit `src/pipeline/store.py`.** Widen the `answers` table with `cost_usd`,
+`model` and `schema_version`.
 
 **Done when:**
 
@@ -162,7 +318,8 @@ curl -N -X POST http://localhost:8000/ask \
 ```
 
 prints words before the answer is finished, and `/ask_batched` returns a `cost_usd` that is
-neither `0.0` nor `0.0001`.
+neither `0.0` nor `0.0001`. Those two numbers are the tells: `0.0` means you never called
+`cost_from_usage`, `0.0001` means you are still on the stand-in model.
 
 ```bash
 git add api/main.py src/pipeline/
@@ -202,7 +359,15 @@ git commit -m "docs(w4): two-model comparison on the capstone corpus"
 
 ## Day 4 · Lab Step 4 — the ADR
 
-Open `docs/adr/0002-api-contract.md` and add one section. In your own words:
+Open `docs/adr/0002-api-contract.md` — the file you wrote in Week 3.
+
+```bash
+ls docs/adr/
+```
+
+Nothing there? Create it, and open with one line saying the public shape is
+`Question.question` in and `Answer.content` out, fixed in Week 3. Then add this week's
+section either way. In your own words:
 
 - Every `Answer` carries `schema_version`. Today's shape is `v1`.
 - Additive changes — a new optional field with a default, a new endpoint on a different
@@ -260,8 +425,12 @@ quality. The gap is the lesson; so is how small the gap is on easy questions.
 
 | Symptom | Likely cause | Try |
 |---|---|---|
+| `NameError: name 'Field' is not defined` | beat 1a's import was skipped | `from pydantic import BaseModel, Field` |
+| `NameError: name 'json' is not defined` | same | add `import json` at the top |
 | `TypeError: string indices must be integers` on `args["content"]` | `function.arguments` is a JSON string | `json.loads(call.function.arguments)` first |
 | `tool_calls` is `None` | the model answered in prose instead | add `tool_choice={"type":"function","function":{"name":"answer_question"}}` |
+| Week 3 tests fail with a `text` / `content` error | you widened the pipeline's `Answer`, not the API's | revert `src/pipeline/pipeline.py`; edit `api/main.py` |
+| `cost_usd` is always `0.0001` | no API key, so you are on the stand-in model | expected offline; set a key for real numbers |
 | `cost_usd` is always `0.0` when streaming | `usage` was not requested | `stream_options={"include_usage": True}`, read it from the final chunk |
 | `AttributeError: 'NoneType' object has no attribute 'content'` | a metadata-only chunk | guard with `if chunk.choices and chunk.choices[0].delta.content:` |
 | Old tests fail after the change | something was removed, not added | compare field names with Week 3 — the change must be additive |
