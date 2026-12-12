@@ -74,6 +74,26 @@ git config user.email "you@example.com"
 > **Use the same email as your GitHub account.** Otherwise your commits will not link to
 > your profile when you open Friday's pull request.
 
+### On the lab environment, set the proxy prefix once
+
+The lab serves your API through a proxy that puts your app under a path prefix. The Swagger
+page at `/docs` does not know about that prefix, so **Try it out** builds its request
+without it, the request never reaches your server, and you get `405 Method Not Allowed`
+back from the proxy instead. Tell uvicorn the prefix once:
+
+```bash
+echo 'export UVICORN_ROOT_PATH=/proxy/8000' >> ~/.bashrc
+source ~/.bashrc
+```
+
+Every week's `uvicorn` command then works exactly as written in that week's guide. Check
+the value against your own address bar: if the docs page sits at `.../proxy/8000/docs`,
+the line above is right.
+
+> **Only on the lab machine.** Your laptop has no proxy in front of it, so leave the
+> variable unset there. With it set locally, Swagger posts to a path your own server does
+> not serve and you get a 404 instead.
+
 ---
 
 ## Every week, the same five moves
