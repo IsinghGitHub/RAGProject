@@ -1,7 +1,22 @@
 # The course
 
-One assistant, built one layer at a time, over thirty weeks. This folder holds everything a
-participant needs for each week; the week appears here on the morning of its first class.
+One assistant, built one layer at a time, over thirty weeks.
+
+**New here, or want the workflow in one page?** Read [WORKFLOW.md](WORKFLOW.md) — how your
+repo is set up, where each week's material comes from, and the five moves you repeat every
+week.
+
+## Where each week's material lives
+
+Weekly material is **not** on this branch. Each week is published on the morning of its
+first class as a frozen tag, at a link of this shape:
+
+```
+https://github.com/IsinghGitHub/RAGProject/tree/wNN/course/week-NN
+```
+
+The link you are given in class is permanent — it cannot move or change under you
+mid-week. A link that 404s is a week that has not been released yet.
 
 ## How a week works
 
@@ -31,34 +46,34 @@ Each week folder holds the same five files:
 
 | Wk | Theme | What your assistant gains |
 |----|-------|---------------------------|
-| [01](week-01/) | Hello LLM, repo discipline, ADR | a repo, a first API call, ADR-0001 |
-| [02](week-02/) | Async pipeline | typed settings, JSON logs, retries, SQLite |
-| [03](week-03/) | FastAPI, UI, testing | `/ask`, `/ask_batched`, `/health`, Streamlit, pytest |
-| [04](week-04/) | LLM app foundations, model landscape | structured `Answer`, real streaming, real cost |
-| [05](week-05/) | Prompting and eval literacy | golden set, LLM-as-judge · **M1 · Design Review 1** |
+| 01 | Hello LLM, repo discipline, ADR | a repo, a first API call, ADR-0001 |
+| 02 | Async pipeline | typed settings, JSON logs, retries, SQLite |
+| 03 | FastAPI, UI, testing | `/ask`, `/ask_batched`, `/health`, Streamlit, pytest |
+| 04 | LLM app foundations, model landscape | structured `Answer`, real streaming, real cost |
+| 05 | Prompting and eval literacy | golden set, LLM-as-judge · **M1 · Design Review 1** |
 
 ### Phase 2 · RAG engineering core
 
 | Wk | Theme | What your assistant gains |
 |----|-------|---------------------------|
-| [06](week-06/) | Naive RAG from scratch | chunk, embed, retrieve, ground — in ~100 lines |
-| [07](week-07/) | Embedding and chunking experiments | Qdrant, a measured grid, a defended choice |
-| [08](week-08/) | Ingestion and PII | real parsers, metadata, PII scrub, filters |
-| [09](week-09/) | Advanced retrieval *(danger zone)* | hybrid search, reranking, query rewriting |
-| [10](week-10/) | Optimisation, caching, KB lifecycle *(danger zone)* | caching, tombstones, your first runbook |
-| [11](week-11/) | RAG evaluation, applied | RAGAS, an 8-KPI dashboard, thresholds you can defend |
-| [12](week-12/) | RAG debugging lab | trace reading · **M2 · Design Review 2** |
+| 06 | Naive RAG from scratch | chunk, embed, retrieve, ground — in ~100 lines |
+| 07 | Embedding and chunking experiments | Qdrant, a measured grid, a defended choice |
+| 08 | Ingestion and PII | real parsers, metadata, PII scrub, filters |
+| 09 | Advanced retrieval *(danger zone)* | hybrid search, reranking, query rewriting |
+| 10 | Optimisation, caching, KB lifecycle *(danger zone)* | caching, tombstones, your first runbook |
+| 11 | RAG evaluation, applied | RAGAS, an 8-KPI dashboard, thresholds you can defend |
+| 12 | RAG debugging lab | trace reading · **M2 · Design Review 2** |
 
 ### Phase 3 · Agent foundations
 
 | Wk | Theme | What your assistant gains |
 |----|-------|---------------------------|
-| [13](week-13/) | Tool calling and API agents | decide → act → observe; RAG becomes one tool |
-| [14](week-14/) | Raw agent loop, failure-oriented design *(peak density)* | a hand-built loop that survives failure |
-| [15](week-15/) | Agent memory | memory that helps, proven before adopted |
-| [16](week-16/) | LangGraph workflows | the loop, re-expressed as named graph nodes |
-| [17](week-17/) | Planning, streaming UX, human-in-the-loop *(danger zone)* | plans, reflection, approval gates |
-| [18](week-18/) | Agents + RAG + injection defense | grounded, tool-using, injection-resistant · **M3 · Design Review 3** |
+| 13 | Tool calling and API agents | decide → act → observe; RAG becomes one tool |
+| 14 | Raw agent loop, failure-oriented design *(peak density)* | a hand-built loop that survives failure |
+| 15 | Agent memory | memory that helps, proven before adopted |
+| 16 | LangGraph workflows | the loop, re-expressed as named graph nodes |
+| 17 | Planning, streaming UX, human-in-the-loop *(danger zone)* | plans, reflection, approval gates |
+| 18 | Agents + RAG + injection defense | grounded, tool-using, injection-resistant · **M3 · Design Review 3** |
 
 ### Phase 4 · Weeks 19–30
 
@@ -94,6 +109,14 @@ The build order for any week, start to finish:
 5. `activity.md` — days 1 to 5, with the exact git commands and a testable DoD.
 6. `resources.md` — four to eight links, a video or two, a diagram, one good gif.
 7. `instructor/weeks/week-NN/` — teaching notes, prep checklist, and working solutions.
+8. Release it as a tag on the morning of Day 1 — the material never lands on `main`:
+
+   ```bash
+   bash instructor/tools/release_week.sh NN   # checks, then builds the tag locally
+   git push origin wNN                        # publishes it
+   ```
+
+   The script prints the participant link and the command to withdraw the week again.
 
 Style rules are in [STYLE.md](STYLE.md) and are binding. The weekly link library is in
 [resources/](resources/). Release tooling lives with the instructor material.
