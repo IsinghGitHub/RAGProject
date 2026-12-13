@@ -20,15 +20,15 @@ mid-week. A link that 404s is a week that has not been released yet.
 
 ## How a week works
 
-Two classes, 10:00–13:00. Then three days of lab work that end with a push.
+Two classes, 10:00–13:00, and the after-class work each one sets. The week closes with a
+push by Friday.
 
 | Day | What happens | Where |
 |---|---|---|
-| **Day 1** · class | Concepts, live demos, Lab Step 1 started in class | `day1.md` + the Day 1 notebook |
-| **Day 2** · class | Remaining concepts, demos, the rest of the lab steps | `day2.md` + the Day 2 notebook |
-| **Day 3** | Finish the lab steps against your own corpus | `activity.md` |
-| **Day 4** | Measure, document, update the ADR | `activity.md` |
-| **Day 5** | Definition-of-done check, commit, push, submit | `activity.md` |
+| **Day 1** · in class | Concepts, live demos, Lab Step 1 started in class | `day1.md` + the Day 1 notebook |
+| **Day 1** · after class | Finish Day 1's steps against your own corpus | `activity.md` |
+| **Day 2** · in class | Remaining concepts, demos, the rest of the lab steps | `day2.md` + the Day 2 notebook |
+| **Day 2** · after class | Measure, update the ADR, then definition-of-done, push and PR | `activity.md` |
 
 Each week folder holds the same five files:
 

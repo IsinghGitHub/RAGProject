@@ -79,6 +79,19 @@ git add <paths>
 git commit -m "feat(wNN): <what changed>"
 ```
 
+## Day 1 · after class — your corpus
+
+<Apply Day 1's work to their own documents — the step that makes it theirs.>
+
+**Done when:** <testable>
+
+```bash
+git add <paths>
+git commit -m "feat(wNN): <what changed>"
+```
+
+---
+
 ## Day 2 · in class — <what>
 
 <One line.>
@@ -90,18 +103,12 @@ git add <paths>
 git commit -m "feat(wNN): <what changed>"
 ```
 
-## Day 3 · your corpus
+## Day 2 · after class — measure it, write it down, then close the week
 
-<Apply it to their own documents — the step that makes it theirs.>
+The rest of the week is for these. **Finish by Friday**, so next week starts from a merged
+`main`.
 
-**Done when:** <testable>
-
-```bash
-git add <paths>
-git commit -m "feat(wNN): <what changed>"
-```
-
-## Day 4 · measure and write it down
+### Measure and write it down
 
 <The snapshot, the comparison, the ADR update. Numbers, not impressions.>
 
@@ -110,7 +117,7 @@ git add docs/
 git commit -m "docs(wNN): <what was recorded>"
 ```
 
-## Day 5 · close the week
+### Close the week
 
 Run the definition of done from [README.md](README.md), top to bottom. Then:
 
