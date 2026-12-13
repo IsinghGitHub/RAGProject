@@ -35,6 +35,19 @@ https://github.com/IsinghGitHub/RAGProject/tree/wNN/course/week-NN
 Week 4 is at `.../tree/w04/course/week-04`. Bookmark the week's link when you get it — it
 is frozen at release and will not move or change under you mid-week.
 
+### The reference solution, after the week closes
+
+Once a week's lab has closed, a second link appears with a worked solution:
+
+```
+https://github.com/IsinghGitHub/RAGProject/tree/wNN-solution/course/week-NN/solutions
+```
+
+It does not exist while the lab is running, so do not go looking for it mid-week. It is
+there to check your own work against afterwards — read it once you have your version
+working, not instead of writing one. Your repo is still the thing being built, and the code
+you typed is the thing you will be able to explain.
+
 Five files, every week, always the same five:
 
 | File | For | What it is |

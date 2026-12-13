@@ -105,10 +105,20 @@ Working code for any later week goes in `instructor/weeks/week-NN/solutions/`, n
 `api/`, `src/`, `ui/` or `tests/`. If a change would make the repo able to do something the
 class has not yet built, it is in the wrong place.
 
-### 4 · `instructor/` is local only
+### 4 · `instructor/` is local only, with one named exception
 
-It is excluded in `.git/info/exclude`. Everything in it — teaching notes, timings, answers,
-forward solutions — must never reach GitHub.
+It is excluded in `.git/info/exclude`. Teaching notes, prep, timings, grading guidance and
+any week's forward material must never reach GitHub.
+
+**The one exception is reference solutions.** `instructor/weeks/week-NN/solutions/` ships to
+participants as the tag `wNN-solution`, built by `release_week.sh <NN> --solution`, and only
+after that week's lab has closed. The script enforces the ordering: it refuses to build a
+solution tag unless `wNN` is already on the remote, and refuses when the solutions directory
+is empty. The files are hashed straight into the tag under `course/week-NN/solutions/`, so
+they are never tracked in the working tree and no `instructor/` path appears in any
+published tree. The plain `wNN` tag always excludes `solutions/`.
+
+Nothing else in `instructor/` is publishable.
 
 ### 5 · Course decks are read, never copied
 
@@ -137,5 +147,11 @@ The per-week deliverable set and the order to build it in are in `course/README.
 
 ## Class shape
 
-Two 3-hour classes a week, 10:00–13:00, Day 1 and Day 2. Lab work continues on days 3–5 and
-closes with a push on day 5. Agendas are built from the deck's own minute allocations.
+Two 3-hour classes a week, 10:00–13:00, Day 1 and Day 2. Each class sets after-class work
+that runs across the rest of the week; the week closes with a push by Friday.
+
+Weekly material carries **only Day 1 and Day 2 sections**, each split into "in class" and
+"after class". There are no Day 3, 4 or 5 sections — work that used to sit there either
+folds into Day 2 · after class or becomes an explicitly optional section.
+
+Agendas are built from the deck's own minute allocations.
