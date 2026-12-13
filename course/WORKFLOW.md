@@ -10,8 +10,14 @@ after week, from Week 1 to Week 30.
 
 ## The one rule
 
-**Your repo and the course repo are never connected.** Do not fork the course repo, do not
-add it as a remote, and never run `git pull` against it.
+**Your repo and the course repo never stay connected.** Cloning the course repo once, to
+get a clean starting point, is fine — and Week 4's guide shows you how. What is not fine is
+leaving it wired up: repoint `origin` at your own repo immediately, never fork it, and never
+run `git pull` against it.
+
+```bash
+git remote -v     # must list your repo, and only yours
+```
 
 > **Why this matters more than it looks.** The course repo holds the application at the
 > week *already taught* — deliberately one week behind you. It contains the same files you
